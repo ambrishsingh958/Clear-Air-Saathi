@@ -109,6 +109,10 @@ app.get('*', (req, res, next) => {
   });
 });
 
-app.listen(PORT, () => {
-  console.log(`ClearAir Saathi backend listening on http://localhost:${PORT}`);
-});
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`ClearAir Saathi backend listening on http://localhost:${PORT}`);
+  });
+}
+
+export default app;

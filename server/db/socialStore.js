@@ -4,7 +4,9 @@ import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const DB_DIR = path.resolve(__dirname, '../data');
+const DB_DIR = process.env.VERCEL
+  ? path.join('/tmp', 'clearair-saathi-data')
+  : path.resolve(__dirname, '../data');
 const DB_FILE = path.join(DB_DIR, 'social-db.json');
 
 const now = Date.now();
