@@ -126,6 +126,12 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-slate-50 via-emerald-50/20 to-sky-50/30 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-xl focus:bg-emerald-600 focus:text-white focus:text-xs focus:font-bold"
+      >
+        Skip to main content
+      </a>
       {/* Sticky Top Header */}
       <header className="sticky top-0 z-30 h-16 px-4 sm:px-6 border-b border-slate-200/70 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -249,7 +255,9 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         </aside>
 
         {/* Center Main Content */}
-        <main className="flex-1 min-w-0 p-4 sm:p-6 pb-24 lg:pb-8">{children}</main>
+        <main id="main-content" className="flex-1 min-w-0 p-4 sm:p-6 pb-24 lg:pb-8">
+          {children}
+        </main>
 
         {/* Right Sidebar (Desktop XL) */}
         <RightSidebar />

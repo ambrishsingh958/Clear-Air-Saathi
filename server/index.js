@@ -16,8 +16,19 @@ const app = express();
 const PORT = process.env.PORT || 3001;
 
 const aiRateLimiter = createRateLimiter({ windowMs: 60_000, max: 25, message: 'AI request limit reached. Please wait a minute.' });
+const allowedOrigins = process.env.CORS_ORIGIN
+  ? process.env.CORS_ORIGIN.split(',').map((o) => o.trim())
+  : true;
 
-app.use(cors());
+app.disable('x-powered-by');
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'geolocation=(self)');
+  next();
+});
+app.use(cors({ origin: allowedOrigins }));
 app.use(express.json({ limit: '5mb' }));
 app.use('/api', socialRoutes);
 
@@ -107,6 +118,12 @@ app.get('*', (req, res, next) => {
   res.sendFile(path.join(distPath, 'index.html'), (err) => {
     if (err) next();
   });
+});
+
+// Global fallback error handler (never leaks internal stack traces)
+app.use((err, _req, res, _next) => {
+  console.error('Unhandled server error:', err);
+  res.status(500).json({ error: 'An unexpected server error occurred.' });
 });
 
 if (!process.env.VERCEL) {

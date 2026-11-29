@@ -59,6 +59,15 @@ export const NewsPage: React.FC = () => {
     loadNews();
   }, [category]);
 
+  useEffect(() => {
+    if (!selectedArticle) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelectedArticle(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selectedArticle]);
+
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     loadNews();
@@ -292,7 +301,12 @@ export const NewsPage: React.FC = () => {
 
       {/* Gemini AI News Explainer Modal */}
       {selectedArticle && (
-        <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="news-explainer-title"
+          className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4"
+        >
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-2xl w-full max-h-[88vh] flex flex-col shadow-2xl">
             <div className="p-5 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-3">
               <div>
@@ -300,12 +314,16 @@ export const NewsPage: React.FC = () => {
                   <Sparkles className="w-3.5 h-3.5" />
                   Understand This News with AI
                 </div>
-                <h3 className="font-display font-bold text-base text-slate-900 dark:text-white mt-1">
+                <h3
+                  id="news-explainer-title"
+                  className="font-display font-bold text-base text-slate-900 dark:text-white mt-1"
+                >
                   {selectedArticle.title}
                 </h3>
               </div>
               <button
                 onClick={() => setSelectedArticle(null)}
+                aria-label="Close AI news explainer"
                 className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
               >
                 <X className="w-4 h-4" />

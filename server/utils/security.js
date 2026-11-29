@@ -1,11 +1,16 @@
 import crypto from 'node:crypto';
 
-const SESSION_SECRET = process.env.SESSION_SECRET?.trim() || 'clearair-saathi-dev-session-secret';
+// Generate an ephemeral CSPRNG secret if SESSION_SECRET is not configured in .env
+const EPHEMERAL_DEV_SECRET = crypto.randomBytes(32).toString('hex');
+
+function getSessionSecret() {
+  return process.env.SESSION_SECRET?.trim() || EPHEMERAL_DEV_SECRET;
+}
 
 /** Signs a userId into an HMAC-SHA256 session token. */
 export function signSessionToken(userId) {
   const payload = Buffer.from(JSON.stringify({ userId, iat: Date.now() })).toString('base64url');
-  const sig = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
+  const sig = crypto.createHmac('sha256', getSessionSecret()).update(payload).digest('base64url');
   return `${payload}.${sig}`;
 }
 
@@ -13,7 +18,7 @@ export function signSessionToken(userId) {
 export function verifySessionToken(token) {
   if (!token || typeof token !== 'string' || !token.includes('.')) return null;
   const [payload, sig] = token.split('.');
-  const expected = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
+  const expected = crypto.createHmac('sha256', getSessionSecret()).update(payload).digest('base64url');
   const sigBuf = Buffer.from(sig);
   const expBuf = Buffer.from(expected);
   if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
@@ -49,8 +54,26 @@ export function validateImageInput(url) {
   return { ok: false, error: 'Only HTTPS image URLs or PNG/JPG/WebP/GIF uploads are allowed.' };
 }
 
-/** Strips basic HTML angle brackets from user text to prevent stored XSS if rendered unsafely. */
+/** Strips basic HTML angle brackets from user text to mitigate stored XSS. */
 export function sanitizePlainText(text) {
   if (typeof text !== 'string') return '';
   return text.replace(/[<>]/g, '').trim();
+}
+
+/** Strips private fields (blockedUsers, mutedUsers) from public user projections. */
+export function toPublicUser(user) {
+  if (!user) return null;
+  const { blockedUsers: _b, mutedUsers: _m, ...publicFields } = user;
+  return publicFields;
+}
+
+/** Toggles membership of `value` inside `arr` in place and returns whether it is now present. */
+export function toggleArrayItem(arr, value) {
+  const idx = arr.indexOf(value);
+  if (idx >= 0) {
+    arr.splice(idx, 1);
+    return false;
+  }
+  arr.push(value);
+  return true;
 }

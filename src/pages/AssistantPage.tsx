@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Bot, Send, Sparkles, Trash2, User, AlertCircle } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
@@ -14,7 +14,16 @@ const QUICK_QUESTIONS = [
 ];
 
 export const AssistantPage: React.FC = () => {
-  const { aqiData, profile, chatMessages, addChatMessage, clearChat, integrations } = useApp();
+  const {
+    aqiData,
+    profile,
+    chatMessages,
+    addChatMessage,
+    clearChat,
+    integrations,
+    queuedAiQuestion,
+    clearQueuedAiQuestion,
+  } = useApp();
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -68,6 +77,14 @@ export const AssistantPage: React.FC = () => {
     e.preventDefault();
     sendQuestion(input);
   };
+
+  useEffect(() => {
+    if (queuedAiQuestion) {
+      const q = queuedAiQuestion;
+      clearQueuedAiQuestion();
+      sendQuestion(q);
+    }
+  }, [queuedAiQuestion]);
 
   return (
     <div className="space-y-5">

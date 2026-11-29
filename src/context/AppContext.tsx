@@ -12,6 +12,7 @@ import {
   UserProfile,
 } from '../types';
 import { deriveAlertsFromReadings } from '../utils/cpcb';
+import { loadFromStorage, saveToStorage } from '../utils/storage';
 
 interface AppContextValue {
   activePage: PageId;
@@ -51,6 +52,9 @@ interface AppContextValue {
   setExploreQuery: (q: string) => void;
   viewedProfileId: string;
   openUserProfile: (userId: string) => void;
+  queuedAiQuestion: string | null;
+  clearQueuedAiQuestion: () => void;
+  askAiWithQuestion: (question: string) => void;
 }
 
 const DEFAULT_PROFILE: UserProfile = {
@@ -140,47 +144,38 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [newsHeadlines, setNewsHeadlines] = useState<NewsArticle[]>([]);
   const [exploreQuery, setExploreQuery] = useState<string>('');
   const [viewedProfileId, setViewedProfileId] = useState<string>('u-me');
-  const [darkMode, setDarkMode] = useState<boolean>(() => {
-    const saved = localStorage.getItem('clearair_dark_mode');
-    return saved ? JSON.parse(saved) : false;
-  });
+  const [queuedAiQuestion, setQueuedAiQuestion] = useState<string | null>(null);
+  const [darkMode, setDarkMode] = useState<boolean>(() => loadFromStorage('clearair_dark_mode', false));
 
-  const [profile, setProfile] = useState<UserProfile>(() => {
-    const saved = localStorage.getItem('clearair_profile');
-    return saved ? { ...DEFAULT_PROFILE, ...JSON.parse(saved) } : DEFAULT_PROFILE;
-  });
+  const [profile, setProfile] = useState<UserProfile>(() => ({
+    ...DEFAULT_PROFILE,
+    ...loadFromStorage<Partial<UserProfile>>('clearair_profile', {}),
+  }));
 
   const [showOnboarding, setShowOnboarding] = useState<boolean>(() => !profile.onboardingCompleted);
   const [aqiData, setAqiData] = useState<AqiData | null>(null);
   const [aqiLoading, setAqiLoading] = useState<boolean>(false);
   const [aqiError, setAqiError] = useState<string | null>(null);
 
-  const [chatMessages, setChatMessages] = useState<ChatMessage[]>(() => {
-    const saved = localStorage.getItem('clearair_chat');
-    return saved ? JSON.parse(saved) : [];
-  });
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>(() =>
+    loadFromStorage('clearair_chat', [])
+  );
 
-  const [routine, setRoutine] = useState<RoutineItem[]>(() => {
-    const saved = localStorage.getItem('clearair_routine');
-    return saved ? JSON.parse(saved) : DEFAULT_ROUTINE;
-  });
+  const [routine, setRoutine] = useState<RoutineItem[]>(() =>
+    loadFromStorage('clearair_routine', DEFAULT_ROUTINE)
+  );
 
-  const [indoorChecklist, setIndoorChecklist] = useState<Record<string, boolean>>(() => {
-    const saved = localStorage.getItem('clearair_indoor');
-    return saved
-      ? JSON.parse(saved)
-      : { 'kitchen-exhaust': true, 'no-smoking': true, 'damp-mop': false };
-  });
+  const [indoorChecklist, setIndoorChecklist] = useState<Record<string, boolean>>(() =>
+    loadFromStorage('clearair_indoor', { 'kitchen-exhaust': true, 'no-smoking': true, 'damp-mop': false })
+  );
 
-  const [impact, setImpact] = useState<ImpactLog>(() => {
-    const saved = localStorage.getItem('clearair_impact');
-    return saved ? JSON.parse(saved) : DEFAULT_IMPACT;
-  });
+  const [impact, setImpact] = useState<ImpactLog>(() =>
+    loadFromStorage('clearair_impact', DEFAULT_IMPACT)
+  );
 
-  const [joinedChallenges, setJoinedChallenges] = useState<string[]>(() => {
-    const saved = localStorage.getItem('clearair_challenges');
-    return saved ? JSON.parse(saved) : ['clean-air-home'];
-  });
+  const [joinedChallenges, setJoinedChallenges] = useState<string[]>(() =>
+    loadFromStorage('clearair_challenges', ['clean-air-home'])
+  );
 
   const [integrations, setIntegrations] = useState({
     geminiConfigured: false,
@@ -190,31 +185,31 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
-    localStorage.setItem('clearair_dark_mode', JSON.stringify(darkMode));
+    saveToStorage('clearair_dark_mode', darkMode);
   }, [darkMode]);
 
   useEffect(() => {
-    localStorage.setItem('clearair_profile', JSON.stringify(profile));
+    saveToStorage('clearair_profile', profile);
   }, [profile]);
 
   useEffect(() => {
-    localStorage.setItem('clearair_chat', JSON.stringify(chatMessages));
+    saveToStorage('clearair_chat', chatMessages);
   }, [chatMessages]);
 
   useEffect(() => {
-    localStorage.setItem('clearair_routine', JSON.stringify(routine));
+    saveToStorage('clearair_routine', routine);
   }, [routine]);
 
   useEffect(() => {
-    localStorage.setItem('clearair_indoor', JSON.stringify(indoorChecklist));
+    saveToStorage('clearair_indoor', indoorChecklist);
   }, [indoorChecklist]);
 
   useEffect(() => {
-    localStorage.setItem('clearair_impact', JSON.stringify(impact));
+    saveToStorage('clearair_impact', impact);
   }, [impact]);
 
   useEffect(() => {
-    localStorage.setItem('clearair_challenges', JSON.stringify(joinedChallenges));
+    saveToStorage('clearair_challenges', joinedChallenges);
   }, [joinedChallenges]);
 
   const refreshAqi = async (city?: string, area?: string, lat?: number, lon?: number) => {
@@ -272,6 +267,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setViewedProfileId(userId);
     setActivePage('social-profile');
   };
+
+  const askAiWithQuestion = (question: string) => {
+    setQueuedAiQuestion(question);
+    setActivePage('assistant');
+  };
+
+  const clearQueuedAiQuestion = () => setQueuedAiQuestion(null);
 
   useEffect(() => {
     refreshAqi(profile.city, profile.area);
@@ -410,6 +412,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setExploreQuery,
         viewedProfileId,
         openUserProfile,
+        queuedAiQuestion,
+        clearQueuedAiQuestion,
+        askAiWithQuestion,
       }}
     >
       {children}

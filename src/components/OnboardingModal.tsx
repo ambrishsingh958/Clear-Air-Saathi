@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { MapPin, ShieldCheck, Sparkles, Users, X, Navigation } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { LifestyleType } from '../types';
@@ -37,6 +37,15 @@ export const OnboardingModal: React.FC = () => {
   const [goals, setGoals] = useState<string[]>(profile.sustainabilityGoals);
   const [locStatus, setLocStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!showOnboarding || !profile.onboardingCompleted) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowOnboarding(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showOnboarding, profile.onboardingCompleted, setShowOnboarding]);
 
   if (!showOnboarding) return null;
 
@@ -86,7 +95,12 @@ export const OnboardingModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm overflow-y-auto">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="onboarding-title"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm overflow-y-auto"
+    >
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[92vh] overflow-y-auto">
         <div className="sticky top-0 bg-gradient-to-r from-slate-900 via-sky-950 to-emerald-950 text-white p-6 rounded-t-2xl flex items-start justify-between">
           <div>
@@ -94,7 +108,9 @@ export const OnboardingModal: React.FC = () => {
               <Sparkles className="w-3.5 h-3.5" />
               Personalized Clean-Air Setup
             </div>
-            <h2 className="text-xl font-display font-bold">Welcome to ClearAir Saathi</h2>
+            <h2 id="onboarding-title" className="text-xl font-display font-bold">
+              Welcome to ClearAir Saathi
+            </h2>
             <p className="text-xs text-slate-300 mt-1">
               Tell us a little about your household so our AI can tailor daily routines and alerts.
             </p>

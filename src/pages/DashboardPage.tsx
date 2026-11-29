@@ -55,6 +55,7 @@ export const DashboardPage: React.FC = () => {
     alerts,
     impact,
     joinedChallenges,
+    askAiWithQuestion,
   } = useApp();
 
   const [cities, setCities] = useState<CityOverview[]>([]);
@@ -516,6 +517,24 @@ export const DashboardPage: React.FC = () => {
               tailpipe exhaust.
             </div>
           </div>
+        </div>
+
+        {/* 1-Click Winter Smog Scenario Prompts */}
+        <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold text-slate-500">Quick Ask Saathi AI:</span>
+          {[
+            'Can children play outdoors today?',
+            'What time is better for outdoor exercise?',
+            'How can I improve indoor air quality?',
+          ].map((prompt) => (
+            <button
+              key={prompt}
+              onClick={() => askAiWithQuestion(prompt)}
+              className="text-xs px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-emerald-500/15 hover:text-emerald-700 dark:hover:text-emerald-300 font-medium transition-colors"
+            >
+              {prompt}
+            </button>
+          ))}
         </div>
       </section>
 
